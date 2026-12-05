@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Ázsia Térkép Kvíz</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1208;
+    --parchment: #f5ead6;
+    --parchment-dark: #e8d5b0;
+    --parchment-deep: #d4b896;
+    --gold: #b8860b;
+    --gold-light: #daa520;
+    --crimson: #8b1a1a;
+    --forest: #2d5a27;
+    --forest-light: #4a7c42;
+    --ocean: #2c5f7a;
+    --shadow: rgba(26,18,8,0.25);
+    --border: #8b6914;
+  }
+
+  body {
+    font-family: 'Crimson Pro', Georgia, serif;
+    background-color: var(--ink);
+    color: var(--ink);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse at 20% 20%, #2a1f0a 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, #0a1a2a 0%, transparent 50%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='60' height='60' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  }
+
+  #root { min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: var(--parchment-dark); }
+  ::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 4px; }
+
+  /* ── Typography ── */
+  .font-display { font-family: 'Cinzel', serif; }
+  .font-body { font-family: 'Crimson Pro', Georgia, serif; }
+
+  /* ── Parchment card ── */
+  .parchment {
+    background: var(--parchment);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+    border: 2px solid var(--border);
+    box-shadow: 0 4px 24px var(--shadow), inset 0 0 60px rgba(139,105,20,0.06);
+  }
+
+  /* ── Ornamental button ── */
+  .btn-primary {
+    font-family: 'Cinzel', serif;
+    font-size: 0.9rem;
+    letter-spacing: 0.08em;
+    color: var(--parchment);
+    background: linear-gradient(135deg, #5a3a0a 0%, #8b6014 50%, #5a3a0a 100%);
+    border: 1px solid var(--gold);
+    padding: 0.65rem 1.6rem;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.2s;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1);
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, #7a5010 0%, #c0922a 50%, #7a5010 100%);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.15);
+    transform: translateY(-1px);
+  }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: 0.45; cursor: default; transform: none; }
+
+  .btn-secondary {
+    font-family: 'Cinzel', serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+    background: var(--parchment-dark);
+    border: 1px solid var(--border);
+    padding: 0.5rem 1.2rem;
+    cursor: pointer;
+    transition: all 0.18s;
+    box-shadow: 0 1px 4px var(--shadow);
+  }
+  .btn-secondary:hover { background: var(--parchment-deep); box-shadow: 0 2px 8px var(--shadow); }
+
+  /* ── Map container ── */
+  .map-wrapper {
+    position: relative;
+    overflow: hidden;
+    border: 2px solid var(--border);
+    box-shadow: 0 6px 32px rgba(0,0,0,0.6);
+    background: #b8cfd8;
+  }
+  .map-wrapper img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    user-select: none;
+    pointer-events: none;
+    filter: sepia(30%) contrast(0.92) brightness(1.05);
+  }
+
+  /* ── Map point ── */
+  .map-point {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 18px; height: 18px;
+    cursor: pointer;
+    z-index: 10;
+    transition: transform 0.15s;
+  }
+  .map-point:hover { transform: translate(-50%,-50%) scale(1.35); }
+
+  .point-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    border: 2px solid;
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    transition: all 0.2s;
+    box-shadow: 0 0 4px rgba(0,0,0,0.5);
+  }
+
+  .point-default .point-dot { background: rgba(44,95,122,0.85); border-color: #1a3d54; }
+  .point-correct .point-dot { background: var(--forest-light); border-color: var(--forest); box-shadow: 0 0 8px rgba(45,90,39,0.7); }
+  .point-incorrect .point-dot { background: var(--crimson); border-color: #5a0e0e; box-shadow: 0 0 8px rgba(139,26,26,0.7); animation: shake 0.35s; }
+  .point-selected .point-dot { background: var(--gold-light); border-color: var(--gold); box-shadow: 0 0 10px rgba(218,165,32,0.8); }
+
+  @keyframes shake {
+    0%,100%{transform:translate(-50%,-50%) translateX(0)}
+    25%{transform:translate(-50%,-50%) translateX(-4px)}
+    75%{transform:translate(-50%,-50%) translateX(4px)}
+  }
+
+  /* ── Name tag on map ── */
+  .name-tag {
+    position: absolute;
+    transform: translate(-50%, -130%);
+    background: rgba(245,234,214,0.95);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.58rem;
+    color: var(--ink);
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+    z-index: 11;
+    letter-spacing: 0.03em;
+  }
+
+  /* ── Name list items ── */
+  .name-item {
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.95rem;
+    padding: 0.3rem 0.7rem;
+    border-left: 3px solid transparent;
+    transition: all 0.2s;
+    border-radius: 0 3px 3px 0;
+  }
+  .name-item-pending { border-left-color: var(--gold); color: var(--ink); background: rgba(184,134,11,0.07); }
+  .name-item-correct { border-left-color: var(--forest); color: var(--forest); background: rgba(45,90,39,0.08); text-decoration: line-through; opacity: 0.7; }
+
+  /* ── Popup input ── */
+  .popup-input {
+    position: absolute;
+    z-index: 50;
+    background: var(--parchment);
+    border: 2px solid var(--border);
+    padding: 0.7rem 0.8rem;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    min-width: 200px;
+    transform: translate(-50%, -120%);
+  }
+  .popup-input input {
+    width: 100%;
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.7);
+    padding: 0.3rem 0.5rem;
+    color: var(--ink);
+    outline: none;
+  }
+  .popup-input input:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(184,134,11,0.2); }
+  .popup-input input.input-error { border-color: var(--crimson); background: rgba(139,26,26,0.06); animation: shake 0.35s; }
+
+  /* ── Progress bar ── */
+  .progress-bar-bg { background: var(--parchment-deep); height: 6px; border-radius: 3px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--forest-light)); border-radius: 3px; transition: width 0.4s ease; }
+
+  /* ── Category chips ── */
+  .chip {
+    font-family: 'Cinzel', serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.18s;
+    user-select: none;
+  }
+  .chip-off { background: var(--parchment-dark); color: var(--ink); }
+  .chip-on  { background: linear-gradient(135deg,#5a3a0a,#8b6014); color: var(--parchment); border-color: var(--gold-light); }
+
+  /* ── Divider ornament ── */
+  .ornament {
+    display: flex; align-items: center; gap: 0.6rem;
+    color: var(--gold);
+    font-size: 1.1rem;
+  }
+  .ornament-line { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+
+  /* ── Completion ── */
+  .completion-banner {
+    background: linear-gradient(135deg, var(--forest) 0%, #1e3d1a 100%);
+    border: 2px solid var(--gold);
+    padding: 1.5rem 2rem;
+    text-align: center;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+
+  /* ── Scroll area ── */
+  .scroll-area { overflow-y: auto; max-height: 100%; }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .quiz-layout { flex-direction: column !important; }
+    .sidebar { max-height: 30vh; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useRef, useEffect, useCallback, useMemo } = React;
+
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const RAW_DATA_SRC = {"map":"asia","points":[{"id":1,"name":"Uj fold/Novaja Zemlja","category":"szigetek","x_pct":34.914,"y_pct":23.652},{"id":2,"name":"Vrangel sziget","category":"szigetek","x_pct":58.728,"y_pct":4.149},{"id":3,"name":"anadir obol","category":"ocean/tenger/obol","x_pct":59.641,"y_pct":8.825},{"id":4,"name":"andaman szigetek","category":"szigetek","x_pct":48.883,"y_pct":77.808},{"id":5,"name":"nicobar szigetek","category":"szigetek","x_pct":49.292,"y_pct":81.392},{"id":6,"name":"sri lanka/cejlon","category":"szigetek","x_pct":41.122,"y_pct":83.183},{"id":7,"name":"hokkaido","category":"szigetek","x_pct":67.402,"y_pct":36.373},{"id":8,"name":"ciprus","category":"szigetek","x_pct":16.34,"y_pct":49.811},{"id":9,"name":"honsu","category":"szigetek","x_pct":69.444,"y_pct":43.54},{"id":10,"name":"shikoku","category":"szigetek","x_pct":68.219,"y_pct":48.02},{"id":11,"name":"kjushu","category":"szigetek","x_pct":67.266,"y_pct":50.035},{"id":12,"name":"tajvan","category":"szigetek","x_pct":64.951,"y_pct":61.458},{"id":13,"name":"hainan","category":"szigetek","x_pct":59.232,"y_pct":69.073},{"id":14,"name":"kuril szigetek","category":"szigetek","x_pct":68.219,"y_pct":32.79},{"id":15,"name":"laccadive szigetek","category":"szigetek","x_pct":35.267,"y_pct":78.499},{"id":16,"name":"maldiv szigetek","category":"szigetek","x_pct":35.948,"y_pct":82.306},{"id":17,"name":"szokotra","category":"szigetek","x_pct":23.148,"y_pct":75.811},{"id":18,"name":"celebesz","category":"szigetek","x_pct":68.083,"y_pct":84.546},{"id":19,"name":"borneó","category":"szigetek","x_pct":63.453,"y_pct":85.89},{"id":20,"name":"jáva","category":"szigetek","x_pct":62.5,"y_pct":92.161},{"id":21,"name":"szumatra","category":"szigetek","x_pct":55.964,"y_pct":88.801},{"id":22,"name":"fulop szigetek","category":"szigetek","x_pct":66.721,"y_pct":69.148},{"id":23,"name":"kis szunda szigetek","category":"szigetek","x_pct":68.764,"y_pct":89.753},{"id":24,"name":"szahalin","category":"szigetek","x_pct":64.951,"y_pct":31.52},{"id":25,"name":"uj sziberiai szigetek","category":"szigetek","x_pct":49.7,"y_pct":16.29},{"id":26,"name":"szevernaja zemlja/eszaki fold szigetek","category":"szigetek","x_pct":43.164,"y_pct":18.306},{"id":27,"name":"tajmir felsziget","category":"felsziget","x_pct":44.526,"y_pct":21.442},{"id":28,"name":"csukcs felsziget","category":"felsziget","x_pct":58.279,"y_pct":7.331},{"id":29,"name":"kamcsatka felsziget","category":"felsziget","x_pct":64.542,"y_pct":22.114},{"id":30,"name":"koreai felsziget","category":"felsziget","x_pct":64.542,"y_pct":47.87},{"id":31,"name":"indokinai felsziget","category":"felsziget","x_pct":55.556,"y_pct":74.299},{"id":32,"name":"maláj felsziget","category":"felsziget","x_pct":55.283,"y_pct":82.81},{"id":33,"name":"hindusztani felsziget","category":"felsziget","x_pct":39.488,"y_pct":69.372},{"id":34,"name":"arab felsziget","category":"felsziget","x_pct":20.425,"y_pct":69.82},{"id":35,"name":"kis azsiai felsziget","category":"felsziget","x_pct":17.293,"y_pct":46.303},{"id":36,"name":"sinai felsziget","category":"felsziget","x_pct":14.978,"y_pct":54.142},{"id":37,"name":"jeges tenger","category":"ocean","x_pct":39.352,"y_pct":6.883},{"id":38,"name":"indiai ocean","category":"ocean","x_pct":30.093,"y_pct":83.482},{"id":39,"name":"csendes ocean","category":"ocean","x_pct":72.712,"y_pct":23.457},{"id":40,"name":"kara tenger","category":"tenger","x_pct":39.352,"y_pct":21.89},{"id":41,"name":"laptyev tenger","category":"tenger","x_pct":46.977,"y_pct":18.474},{"id":42,"name":"ob obol","category":"obol","x_pct":38.807,"y_pct":27.657},{"id":43,"name":"kelet sziberiai tenger","category":"tenger","x_pct":51.334,"y_pct":10.859},{"id":44,"name":"bering tenger","category":"tenger","x_pct":64.406,"y_pct":11.755},{"id":45,"name":"csukcs tenger","category":"tenger","x_pct":61.955,"y_pct":5.932},{"id":46,"name":"ohotszki tenger","category":"tenger","x_pct":62.364,"y_pct":25.641},{"id":47,"name":"bering szoros","category":"szoros","x_pct":59.096,"y_pct":6.156},{"id":48,"name":"japan/keleti tenger","category":"tenger","x_pct":66.04,"y_pct":43.783},{"id":49,"name":"sarga tenger","category":"tenger","x_pct":62.908,"y_pct":51.622},{"id":50,"name":"kelet kinai tenger","category":"tenger","x_pct":65.496,"y_pct":56.549},{"id":51,"name":"del kinai tenger","category":"tenger","x_pct":62.228,"y_pct":78.032},{"id":52,"name":"celebesz tenger","category":"tenger","x_pct":67.947,"y_pct":79.376},{"id":53,"name":"andaman tenger","category":"tenger","x_pct":51.062,"y_pct":76.688},{"id":54,"name":"foldkozi tenger","category":"tenger","x_pct":10.621,"y_pct":47.572},{"id":55,"name":"voros tenger","category":"tenger","x_pct":15.523,"y_pct":66.833},{"id":56,"name":"perzsa obol","category":"obol","x_pct":23.148,"y_pct":60.562},{"id":57,"name":"arab tenger","category":"tenger","x_pct":29.412,"y_pct":71.985},{"id":58,"name":"adeni obol","category":"obol","x_pct":19.472,"y_pct":74.224},{"id":59,"name":"foldkozi tenger","category":"hatar","x_pct":8.715,"y_pct":46.9},{"id":60,"name":"kaszpi tenger","category":"hatar","x_pct":25.871,"y_pct":46.9},{"id":61,"name":"ural hegyseg","category":"hatar","x_pct":31.999,"y_pct":32.79},{"id":62,"name":"azovi tenger","category":"hatar","x_pct":21.242,"y_pct":41.525},{"id":63,"name":"azovi tenger","category":"tenger","x_pct":22.74,"y_pct":41.077},{"id":64,"name":"fekete tenger","category":"hatar","x_pct":18.246,"y_pct":42.196},{"id":65,"name":"fekete tenger","category":"tenger","x_pct":19.336,"y_pct":47.124},{"id":66,"name":"boszporusz","category":"szoros","x_pct":16.068,"y_pct":42.644},{"id":67,"name":"boszporusz","category":"hatar","x_pct":14.978,"y_pct":41.525},{"id":68,"name":"dardanellak","category":"hatar","x_pct":13.753,"y_pct":47.572},{"id":69,"name":"dardanellak","category":"szoros","x_pct":13.753,"y_pct":44.436},{"id":70,"name":"kuma manyics alfold","category":"hatar","x_pct":25.327,"y_pct":42.42},{"id":71,"name":"tajvan szoros","category":"szoros","x_pct":63.453,"y_pct":61.458},{"id":72,"name":"hainan szoros","category":"szoros","x_pct":59.096,"y_pct":66.833},{"id":73,"name":"koreai szoros","category":"szoros","x_pct":66.176,"y_pct":48.692},{"id":74,"name":"selihov  obol","category":"obol","x_pct":61.275,"y_pct":19.575},{"id":75,"name":"kuril szoros","category":"szoros","x_pct":66.721,"y_pct":24.727},{"id":76,"name":"tatar szoros","category":"szoros","x_pct":62.908,"y_pct":30.326},{"id":77,"name":"bengal obol","category":"obol","x_pct":45.207,"y_pct":74.896},{"id":78,"name":"palk szoros","category":"szoros","x_pct":40.305,"y_pct":80.72},{"id":79,"name":"omani obol","category":"obol","x_pct":29.139,"y_pct":67.057},{"id":80,"name":"hormuzi szoros","category":"szoros","x_pct":26.416,"y_pct":64.146},{"id":81,"name":"bab el mandeb","category":"szoros","x_pct":16.34,"y_pct":72.433},{"id":82,"name":"suezi obol","category":"obol","x_pct":14.842,"y_pct":56.083},{"id":83,"name":"suezi csatorna","category":"szoros","x_pct":15.387,"y_pct":52.499},{"id":84,"name":"thai/sziami obol","category":"obol","x_pct":55.147,"y_pct":78.48},{"id":85,"name":"jamal felsziget","category":"felsziget","x_pct":38.039,"y_pct":25.247},{"id":86,"name":"gidai felsziget","category":"felsziget","x_pct":40.302,"y_pct":26.134},{"id":87,"name":"filippino tenger","category":"tenger","x_pct":69.72,"y_pct":65.495},{"id":88,"name":"java tenger","category":"tenger","x_pct":61.207,"y_pct":89.962},{"id":89,"name":"malaka szoros","category":"szoros","x_pct":56.358,"y_pct":86.239},{"id":90,"name":"vietnami obol","category":"obol","x_pct":57.974,"y_pct":69.572},{"id":91,"name":"marvany tenger","category":"tenger","x_pct":14.009,"y_pct":42.446},{"id":92,"name":"marvany tenger","category":"hatar","x_pct":13.039,"y_pct":41.559},{"id":93,"name":"emba folyo","category":"hatar","x_pct":24.03,"y_pct":40.141},{"id":94,"name":"egei tenger","category":"hatar","x_pct":12.284,"y_pct":45.105},{"id":95,"name":"egei tenger","category":"tenger","x_pct":10.991,"y_pct":45.105},{"id":96,"name":"kercsi szoros","category":"szoros","x_pct":21.013,"y_pct":43.332},{"id":97,"name":"kercsi szoros","category":"hatar","x_pct":21.767,"y_pct":43.155},{"id":98,"name":"kaszpi tenger","category":"to","x_pct":26.078,"y_pct":51.665},{"id":99,"name":"balkas to","category":"to","x_pct":38.039,"y_pct":47.942},{"id":100,"name":"aral to","category":"to","x_pct":30.388,"y_pct":46.523},{"id":101,"name":"bajkal to","category":"to","x_pct":51.724,"y_pct":39.609},{"id":102,"name":"holt tenger","category":"to","x_pct":16.487,"y_pct":53.261},{"id":103,"name":"lop nor","category":"to","x_pct":45.905,"y_pct":53.438},{"id":104,"name":"nefud sivatag","category":"sivatag","x_pct":19.073,"y_pct":60.53},{"id":105,"name":"szir sivatag","category":"sivatag","x_pct":18.103,"y_pct":52.906},{"id":106,"name":"rab el hali","category":"sivatag","x_pct":23.491,"y_pct":68.863},{"id":107,"name":"kizil kum","category":"sivatag","x_pct":32.974,"y_pct":51.133},{"id":108,"name":"kara kum","category":"sivatag","x_pct":30.388,"y_pct":55.034},{"id":109,"name":"takla makan","category":"sivatag","x_pct":42.026,"y_pct":54.147},{"id":110,"name":"gobi sivatag","category":"sivatag","x_pct":52.047,"y_pct":49.36},{"id":111,"name":"nyugat sziberiai alfold","category":"alfold","x_pct":34.159,"y_pct":32.517},{"id":112,"name":"eszak sziberiai alfold","category":"alfold","x_pct":47.306,"y_pct":22.943},{"id":113,"name":"kinai alfold","category":"alfold","x_pct":59.159,"y_pct":51.665},{"id":114,"name":"gangeszi siksag","category":"alfold","x_pct":41.487,"y_pct":66.381},{"id":115,"name":"indus alfold","category":"alfold","x_pct":35.345,"y_pct":63.722},{"id":116,"name":"mezopotamiai alfold","category":"alfold","x_pct":21.336,"y_pct":51.842},{"id":117,"name":"turani alfold","category":"alfold","x_pct":32.651,"y_pct":46.701},{"id":118,"name":"kolima","category":"folyo","x_pct":55.065,"y_pct":17.624},{"id":119,"name":"indigrika","category":"folyo","x_pct":53.448,"y_pct":19.574},{"id":120,"name":"amur","category":"folyo","x_pct":57.974,"y_pct":35.176},{"id":121,"name":"sarga folyo","category":"folyo","x_pct":56.142,"y_pct":50.247},{"id":122,"name":"jangce","category":"folyo","x_pct":56.142,"y_pct":59.998},{"id":123,"name":"voros folyo","category":"folyo","x_pct":55.388,"y_pct":66.736},{"id":124,"name":"mekong","category":"folyo","x_pct":59.267,"y_pct":77.728},{"id":125,"name":"gangesz","category":"folyo","x_pct":45.474,"y_pct":66.381},{"id":126,"name":"indus","category":"folyo","x_pct":32.866,"y_pct":64.253},{"id":127,"name":"eufratesz","category":"folyo","x_pct":19.828,"y_pct":55.566},{"id":128,"name":"tigris","category":"folyo","x_pct":21.336,"y_pct":53.793},{"id":129,"name":"brahmaputra","category":"folyo","x_pct":49.569,"y_pct":64.253},{"id":130,"name":"ob","category":"folyo","x_pct":36.422,"y_pct":31.63},{"id":131,"name":"jenyiszej","category":"folyo","x_pct":42.134,"y_pct":28.971},{"id":132,"name":"lena","category":"folyo","x_pct":51.616,"y_pct":24.893},{"id":133,"name":"irtisz","category":"folyo","x_pct":36.746,"y_pct":38.013},{"id":134,"name":"also tunguzka","category":"folyo","x_pct":46.121,"y_pct":30.921},{"id":135,"name":"koves tunguzka","category":"folyo","x_pct":46.228,"y_pct":33.935},{"id":136,"name":"irrawaddy","category":"folyo","x_pct":50.431,"y_pct":69.927},{"id":137,"name":"szir darja","category":"folyo","x_pct":34.698,"y_pct":47.233},{"id":138,"name":"amu darja","category":"folyo","x_pct":30.388,"y_pct":51.133},{"id":139,"name":"kozep sziberiai fennsik","category":"fennsik","x_pct":45.474,"y_pct":26.666},{"id":140,"name":"ural hegyseg","category":"hegyseg","x_pct":30.711,"y_pct":35.885},{"id":141,"name":"korjak hegyseg","category":"hegyseg","x_pct":60.668,"y_pct":13.9},{"id":142,"name":"kolima hegyseg","category":"hegyseg","x_pct":58.621,"y_pct":18.155},{"id":143,"name":"kamcsatka hegyseg","category":"hegyseg","x_pct":63.147,"y_pct":19.574},{"id":144,"name":"szihote alin","category":"hegyseg","x_pct":63.685,"y_pct":36.949},{"id":145,"name":"del kinai hegyvidek","category":"hegyseg","x_pct":60.022,"y_pct":61.062},{"id":146,"name":"vietnami hegyseg","category":"hegyseg","x_pct":55.711,"y_pct":69.927},{"id":147,"name":"keleti ghatok","category":"hegyseg","x_pct":42.241,"y_pct":73.473},{"id":148,"name":"nyugati ghatok","category":"hegyseg","x_pct":37.5,"y_pct":76.487},{"id":149,"name":"dekkan fennsik","category":"fennsik","x_pct":39.009,"y_pct":73.473},{"id":150,"name":"tibeti fennsik","category":"fennsik","x_pct":46.013,"y_pct":60.707},{"id":151,"name":"hindukusz","category":"hegyseg","x_pct":35.345,"y_pct":59.289},{"id":152,"name":"pamir","category":"hegyseg","x_pct":36.315,"y_pct":55.743},{"id":153,"name":"elburz","category":"hegyseg","x_pct":26.185,"y_pct":54.325},{"id":154,"name":"zagrosz hegyseg","category":"hegyseg","x_pct":23.276,"y_pct":56.807},{"id":155,"name":"irani felfold","category":"fennsik","x_pct":25.647,"y_pct":58.048},{"id":156,"name":"kaukazus","category":"hegyseg","x_pct":23.06,"y_pct":46.878},{"id":157,"name":"szajan","category":"hegyseg","x_pct":46.767,"y_pct":42.268},{"id":158,"name":"altaj","category":"hegyseg","x_pct":44.828,"y_pct":46.523},{"id":159,"name":"tien san","category":"hegyseg","x_pct":44.612,"y_pct":50.069},{"id":160,"name":"kunulun","category":"hegyseg","x_pct":48.491,"y_pct":56.452},{"id":161,"name":"himalaja","category":"hegyseg","x_pct":43.211,"y_pct":64.253},{"id":162,"name":"karakorum","category":"hegyseg","x_pct":38.793,"y_pct":58.58},{"id":163,"name":"ormeny magasfold","category":"alfold","x_pct":22.414,"y_pct":49.538},{"id":164,"name":"eszak anatoliai/pontuszi hegyseg","category":"hegyseg","x_pct":18.966,"y_pct":44.75},{"id":165,"name":"anatoliai fennsik","category":"fennsik","x_pct":15.409,"y_pct":44.573},{"id":166,"name":"toros hegyseg","category":"hegyseg","x_pct":20.043,"y_pct":49.006}]};
+
+const CATEGORY_LABELS = {
+  szigetek: 'Szigetek',
+  hegyseg: 'Hegységek',
+  tenger: 'Tengerek',
+  folyo: 'Folyók',
+  szoros: 'Szorosok',
+  felsziget: 'Félszigetek',
+  hatar: 'Határvonalak',
+  obol: 'Öblök',
+  alfold: 'Alföldek',
+  sivatag: 'Sivatagok',
+  to: 'Tavak',
+  fennsik: 'Fennsíkok',
+  ocean: 'Óceánok',
+  'ocean/tenger/obol': 'Óceán / tenger / öböl',
+};
+
+// Szép megjelenítés: minden szó és "/" utáni rész nagybetűs
+function prettyName(s) {
+  return s.replace(/\s+/g, ' ').trim().replace(/(^|[\s\/])(\S)/g, (m, a, b) => a + b.toUpperCase());
+}
+const RAW_DATA = {
+  ...RAW_DATA_SRC,
+  points: RAW_DATA_SRC.points.map(p => ({ ...p, raw: p.name, name: prettyName(p.name) })),
+};
+
+const ALL_CATEGORIES = [...new Set(RAW_DATA.points.map(p => p.category))];
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function normalizeStr(s) {
+  return s.trim().toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[-–_.]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+function acceptedAnswers(point) {
+  const raw = point.raw || point.name;
+  const parts = raw.split('/').map(normalizeStr);
+  return [...new Set([normalizeStr(raw), ...parts])];
+}
+
+// ─── MAP IMAGE (embedded from uploads) ────────────────────────────────────────
+// We'll use a reference to the file path directly. The image must be served
+// alongside the HTML. Users should place europe.png in same directory.
+const MAP_SRC = 'asia.png';
+
+// ─── POINT COMPONENT ─────────────────────────────────────────────────────────
+function Point({ point, state, onClick, label, showLabel }) {
+  const stateClass = `point-${state}`;
+  return (
+    <div
+      className={`map-point ${stateClass}`}
+      style={{ left: `${point.x_pct}%`, top: `${point.y_pct}%` }}
+      onClick={() => onClick && onClick(point)}
+      title={showLabel ? point.name : undefined}
+    >
+      <div className="point-dot" />
+      {showLabel && label && (
+        <div className="name-tag">{label}</div>
+      )}
+    </div>
+  );
+}
+
+// ─── MAP CANVAS ──────────────────────────────────────────────────────────────
+function MapCanvas({ allPoints, quizPoints, pointStates, onPointClick, showAllLabels, popup }) {
+  const wrapRef = useRef(null);
+
+  return (
+    <div className="map-wrapper" ref={wrapRef} style={{ width: '100%', paddingBottom: '60.71%', position: 'relative' }}>
+      <img
+        src={MAP_SRC}
+        alt="Ázsia térkép"
+        style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
+        draggable={false}
+      />
+
+      {/* Render background points */}
+      {allPoints.map(pt => {
+        const state = pointStates[pt.id] || 'default';
+        const isQuizPoint = quizPoints.some(q => q.id === pt.id);
+        return (
+          <Point
+            key={pt.id}
+            point={pt}
+            state={state}
+            onClick={onPointClick}
+            showLabel={showAllLabels && !isQuizPoint}
+            label={pt.name}
+          />
+        );
+      })}
+
+      {/* Render quiz points on top */}
+      {quizPoints.map(pt => {
+        const state = pointStates[pt.id] || 'default';
+        return (
+          <Point
+            key={`quiz-${pt.id}`}
+            point={pt}
+            state={state}
+            onClick={onPointClick}
+            showLabel={showAllLabels || state === 'correct'}
+            label={pt.name}
+          />
+        );
+      })}
+
+      {/* Popup */}
+      {popup && (
+        <div
+          className="popup-input"
+          style={{
+            left: `${Math.min(Math.max(popup.x_pct, 14), 86)}%`,
+            top: `${popup.y_pct}%`,
+            transform: popup.y_pct < 28 ? 'translate(-50%, 25%)' : 'translate(-50%, -120%)',
+          }}
+        >
+          {popup.content}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── MAIN MENU ────────────────────────────────────────────────────────────────
+function MainMenu({ onSelectMode }) {
+  return (
+    <div style={{
+      minHeight: '100vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: '2rem',
+      background: 'linear-gradient(160deg, #1a1208 0%, #0d1a24 100%)'
+    }}>
+      <div className="parchment" style={{ maxWidth: 520, width: '100%', padding: '3rem 2.5rem', textAlign: 'center' }}>
+        {/* Ornament top */}
+        <div style={{ fontSize: '1.8rem', color: 'var(--gold)', marginBottom: '0.5rem', letterSpacing: '0.3em' }}>✦ ✦ ✦</div>
+        <h1 className="font-display" style={{ fontSize: '2rem', color: 'var(--ink)', letterSpacing: '0.12em', lineHeight: 1.2, marginBottom: '0.3rem' }}>
+          ÁZSIA
+        </h1>
+        <h2 className="font-display" style={{ fontSize: '1rem', color: 'var(--gold)', letterSpacing: '0.25em', marginBottom: '0.3rem' }}>
+          TÉRKÉP KVÍZ
+        </h2>
+        <div className="ornament" style={{ margin: '1.2rem 0' }}>
+          <div className="ornament-line" />
+          <span style={{ fontSize: '0.75rem', fontFamily: 'Cinzel, serif', letterSpacing: '0.15em', color: 'var(--gold)' }}>VÁLASSZ MÓDOT</span>
+          <div className="ornament-line" />
+        </div>
+        <p className="font-body" style={{ color: '#6b5030', fontSize: '0.95rem', marginBottom: '2rem', lineHeight: 1.5 }}>
+          Teszteld ázsiai földrajzi ismereteidet! Jelöld meg a helyet, vagy nevezd meg a pontot a térképen.
+        </p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <button className="btn-primary" style={{ fontSize: '1rem', padding: '0.9rem 2rem' }} onClick={() => onSelectMode('name-to-loc')}>
+            📍 Név → Helyszín
+          </button>
+          <button className="btn-primary" style={{ fontSize: '1rem', padding: '0.9rem 2rem' }} onClick={() => onSelectMode('loc-to-name')}>
+            🏷️ Helyszín → Név
+          </button>
+        </div>
+        <div style={{ marginTop: '2rem', fontSize: '0.78rem', color: '#8b7048', fontFamily: 'Crimson Pro, serif', fontStyle: 'italic' }}>
+          {RAW_DATA.points.length} pont · {ALL_CATEGORIES.length} kategória
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── CATEGORY SELECTOR ───────────────────────────────────────────────────────
+function CategorySelector({ mode, onStart, onBack }) {
+  const [catMode, setCatMode] = useState('all'); // 'all' | 'select'
+  const [selected, setSelected] = useState(new Set(ALL_CATEGORIES));
+  const [count, setCount] = useState(15);
+
+  const toggleCat = (cat) => {
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(cat)) { if (next.size > 1) next.delete(cat); }
+      else next.add(cat);
+      return next;
+    });
+  };
+
+  const availablePoints = RAW_DATA.points.filter(p =>
+    catMode === 'all' ? true : selected.has(p.category)
+  );
+  const maxCount = Math.min(availablePoints.length, 40);
+  const actualCount = Math.min(count, maxCount);
+
+  return (
+    <div style={{
+      minHeight: '100vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: '2rem',
+      background: 'linear-gradient(160deg, #1a1208 0%, #0d1a24 100%)'
+    }}>
+      <div className="parchment" style={{ maxWidth: 560, width: '100%', padding: '2.5rem 2rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem' }}>
+          <button className="btn-secondary" onClick={onBack}>← Vissza</button>
+          <h2 className="font-display" style={{ fontSize: '1.1rem', letterSpacing: '0.1em', color: 'var(--ink)' }}>
+            {mode === 'name-to-loc' ? '📍 Név → Helyszín' : '🏷️ Helyszín → Név'}
+          </h2>
+        </div>
+
+        <div className="ornament" style={{ marginBottom: '1.2rem' }}>
+          <div className="ornament-line" />
+          <span style={{ fontSize: '0.72rem', fontFamily: 'Cinzel,serif', letterSpacing: '0.15em', color: 'var(--gold)' }}>KATEGÓRIÁK</span>
+          <div className="ornament-line" />
+        </div>
+
+        <div style={{ display: 'flex', gap: '0.7rem', marginBottom: '1rem' }}>
+          <span
+            className={`chip ${catMode === 'all' ? 'chip-on' : 'chip-off'}`}
+            onClick={() => setCatMode('all')}
+          >Összes kategória</span>
+          <span
+            className={`chip ${catMode === 'select' ? 'chip-on' : 'chip-off'}`}
+            onClick={() => setCatMode('select')}
+          >Válassz kategóriát</span>
+        </div>
+
+        {catMode === 'select' && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.2rem' }}>
+            {ALL_CATEGORIES.map(cat => (
+              <span
+                key={cat}
+                className={`chip ${selected.has(cat) ? 'chip-on' : 'chip-off'}`}
+                onClick={() => toggleCat(cat)}
+              >
+                {CATEGORY_LABELS[cat] || cat}
+                <span style={{ marginLeft: '0.3rem', fontSize: '0.65rem', opacity: 0.7 }}>
+                  ({RAW_DATA.points.filter(p => p.category === cat).length})
+                </span>
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="ornament" style={{ margin: '1.2rem 0' }}>
+          <div className="ornament-line" />
+          <span style={{ fontSize: '0.72rem', fontFamily: 'Cinzel,serif', letterSpacing: '0.15em', color: 'var(--gold)' }}>KÉRDÉSEK SZÁMA</span>
+          <div className="ornament-line" />
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '2rem' }}>
+          <input
+            type="range"
+            min={5}
+            max={maxCount}
+            value={actualCount}
+            onChange={e => setCount(Number(e.target.value))}
+            style={{ flex: 1, accentColor: 'var(--gold)' }}
+          />
+          <span className="font-display" style={{ fontSize: '1.4rem', color: 'var(--ink)', minWidth: '3rem', textAlign: 'center' }}>
+            {actualCount}
+          </span>
+          <span className="font-body" style={{ fontSize: '0.85rem', color: '#6b5030' }}>
+            / {maxCount} pont
+          </span>
+        </div>
+
+        <button
+          className="btn-primary"
+          style={{ width: '100%', fontSize: '1rem', padding: '0.9rem' }}
+          onClick={() => onStart({
+            categories: catMode === 'all' ? ALL_CATEGORIES : [...selected],
+            count: actualCount
+          })}
+        >
+          Kvíz indítása ⟶
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─── MODE 1: NAME → LOCATION ──────────────────────────────────────────────────
+function QuizNameToLocation({ config, onBack }) {
+  const allPoints = RAW_DATA.points;
+
+  const quizPoints = useMemo(() => {
+    const filtered = allPoints.filter(p => config.categories.includes(p.category));
+    return shuffle(filtered).slice(0, config.count);
+  }, []);
+
+  const [pointStates, setPointStates] = useState({});
+  const [remaining, setRemaining] = useState(() => new Set(quizPoints.map(p => p.id)));
+  const [incorrectCount, setIncorrectCount] = useState(0);
+  const [flashId, setFlashId] = useState(null);
+  const [done, setDone] = useState(false);
+
+  const correctCount = quizPoints.length - remaining.size;
+  const progress = correctCount / quizPoints.length;
+
+  const handlePointClick = useCallback((point) => {
+    if (!remaining.has(point.id)) return;
+
+    // Correct
+    setPointStates(prev => ({ ...prev, [point.id]: 'correct' }));
+    setRemaining(prev => {
+      const next = new Set(prev);
+      next.delete(point.id);
+      if (next.size === 0) setTimeout(() => setDone(true), 600);
+      return next;
+    });
+  }, [remaining]);
+
+  const handleWrongClick = useCallback((point) => {
+    if (remaining.has(point.id)) return; // it's a quiz point but not matched by name
+    // This won't fire - wrong clicks are handled differently
+  }, [remaining]);
+
+  // In mode 1, clicking any point checks if it matches a remaining name
+  // We highlight the clicked point briefly if wrong
+  const handleAnyClick = useCallback((point) => {
+    if (pointStates[point.id] === 'correct') return;
+    if (!remaining.has(point.id)) {
+      // flash red for wrong click
+      setFlashId(point.id);
+      setIncorrectCount(c => c + 1);
+      setTimeout(() => setFlashId(null), 500);
+      return;
+    }
+    handlePointClick(point);
+  }, [remaining, handlePointClick, pointStates]);
+
+  const allPointsWithState = useMemo(() => {
+    const states = { ...pointStates };
+    if (flashId) states[flashId] = 'incorrect';
+    return states;
+  }, [pointStates, flashId]);
+
+  const nameList = useMemo(() => shuffle(quizPoints), [quizPoints]);
+
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'linear-gradient(160deg, #1a1208 0%, #0d1a24 100%)' }}>
+      {/* Top bar */}
+      <div style={{ padding: '0.7rem 1rem', background: 'rgba(26,18,8,0.8)', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+        <button className="btn-secondary" onClick={onBack}>← Menü</button>
+        <span className="font-display" style={{ color: 'var(--gold)', fontSize: '0.85rem', letterSpacing: '0.1em' }}>
+          📍 NÉV → HELYSZÍN
+        </span>
+        <div style={{ flex: 1, minWidth: 120 }}>
+          <div className="progress-bar-bg">
+            <div className="progress-bar-fill" style={{ width: `${progress * 100}%` }} />
+          </div>
+        </div>
+        <span className="font-display" style={{ color: 'var(--parchment)', fontSize: '0.9rem' }}>
+          {correctCount}/{quizPoints.length}
+        </span>
+        <span style={{ color: '#8b5050', fontSize: '0.8rem', fontFamily: 'Crimson Pro,serif' }}>
+          {incorrectCount > 0 && `${incorrectCount} hiba`}
+        </span>
+      </div>
+
+      {done && (
+        <div style={{ padding: '1rem', zIndex: 100 }}>
+          <div className="completion-banner">
+            <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🎉</div>
+            <h2 className="font-display" style={{ color: 'var(--gold)', fontSize: '1.4rem', letterSpacing: '0.1em', marginBottom: '0.3rem' }}>
+              Kész!
+            </h2>
+            <p className="font-body" style={{ color: 'var(--parchment)', marginBottom: '1rem', fontSize: '1rem' }}>
+              Minden pontot megtaláltál! Hibák: {incorrectCount}
+            </p>
+            <button className="btn-primary" onClick={onBack}>← Vissza a menübe</button>
+          </div>
+        </div>
+      )}
+
+      <div className="quiz-layout" style={{ display: 'flex', flex: 1, gap: 0, overflow: 'hidden' }}>
+        {/* Sidebar: name list */}
+        <div className="sidebar parchment" style={{ width: 230, minWidth: 180, padding: '1rem 0.7rem', overflowY: 'auto', borderRight: '2px solid var(--border)', flexShrink: 0 }}>
+          <div className="font-display" style={{ fontSize: '0.7rem', letterSpacing: '0.12em', color: 'var(--gold)', marginBottom: '0.7rem', textAlign: 'center' }}>
+            MEGTALÁLANDÓ NEVEK
+          </div>
+          {nameList.map(pt => {
+            const isCorrect = !remaining.has(pt.id);
+            return (
+              <div key={pt.id} className={`name-item ${isCorrect ? 'name-item-correct' : 'name-item-pending'}`}>
+                {isCorrect ? '✓ ' : '○ '}{pt.name}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Map */}
+        <div style={{ flex: 1, padding: '0.5rem', overflow: 'hidden' }}>
+          <MapCanvas
+            allPoints={allPoints}
+            quizPoints={quizPoints}
+            pointStates={allPointsWithState}
+            onPointClick={handleAnyClick}
+            showAllLabels={false}
+          />
+          <p className="font-body" style={{ color: 'var(--parchment-deep)', fontSize: '0.82rem', textAlign: 'center', marginTop: '0.4rem', opacity: 0.7 }}>
+            Kattints a megfelelő pontra a bal oldali nevek alapján
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── MODE 2: LOCATION → NAME ──────────────────────────────────────────────────
+function QuizLocationToName({ config, onBack }) {
+  const quizPoints = useMemo(() => {
+    const filtered = RAW_DATA.points.filter(p => config.categories.includes(p.category));
+    return shuffle(filtered).slice(0, config.count);
+  }, []);
+
+  const [pointStates, setPointStates] = useState({});
+  const [activePopup, setActivePopup] = useState(null); // { id, inputVal, error }
+  const [incorrectCount, setIncorrectCount] = useState(0);
+  const [done, setDone] = useState(false);
+
+  const correctIds = useMemo(() => new Set(
+    Object.entries(pointStates).filter(([,v]) => v === 'correct').map(([k]) => Number(k))
+  ), [pointStates]);
+
+  const correctCount = correctIds.size;
+  const progress = correctCount / quizPoints.length;
+
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (activePopup && inputRef.current) {
+      setTimeout(() => inputRef.current && inputRef.current.focus(), 80);
+    }
+  }, [activePopup?.id]);
+
+  const handlePointClick = useCallback((point) => {
+    if (correctIds.has(point.id)) return;
+    if (activePopup?.id === point.id) {
+      setActivePopup(null);
+      return;
+    }
+    setActivePopup({ id: point.id, inputVal: '', error: false });
+  }, [correctIds, activePopup]);
+
+  const handleSubmit = useCallback(() => {
+    if (!activePopup) return;
+    const point = quizPoints.find(p => p.id === activePopup.id);
+    if (!point) return;
+
+    const accepted = acceptedAnswers(point);
+    // Also accept without category suffixes like -tenger, -sziget etc.
+    const typed = normalizeStr(activePopup.inputVal);
+
+    if (accepted.includes(typed)) {
+      setPointStates(prev => {
+        const next = { ...prev, [point.id]: 'correct' };
+        const newCorrect = Object.values(next).filter(v => v === 'correct').length;
+        if (newCorrect === quizPoints.length) setTimeout(() => setDone(true), 600);
+        return next;
+      });
+      setActivePopup(null);
+    } else {
+      setIncorrectCount(c => c + 1);
+      setPointStates(prev => ({ ...prev, [point.id]: 'incorrect' }));
+      setActivePopup(prev => ({ ...prev, error: true }));
+      setTimeout(() => {
+        setPointStates(prev => {
+          if (prev[point.id] === 'incorrect') {
+            const next = { ...prev };
+            delete next[point.id];
+            return next;
+          }
+          return prev;
+        });
+        setActivePopup(prev => prev ? { ...prev, error: false } : null);
+      }, 700);
+    }
+  }, [activePopup, quizPoints]);
+
+  const handleKeyDown = useCallback((e) => {
+    if (e.key === 'Enter') handleSubmit();
+    if (e.key === 'Escape') setActivePopup(null);
+  }, [handleSubmit]);
+
+  const getPointState = useCallback((id) => {
+    if (correctIds.has(id)) return 'correct';
+    if (activePopup?.id === id) return 'selected';
+    return pointStates[id] || 'default';
+  }, [correctIds, activePopup, pointStates]);
+
+  const allPointStates = useMemo(() => {
+    const states = {};
+    quizPoints.forEach(p => { states[p.id] = getPointState(p.id); });
+    return states;
+  }, [quizPoints, getPointState]);
+
+  const popupPoint = activePopup ? quizPoints.find(p => p.id === activePopup.id) : null;
+
+  const popup = popupPoint ? {
+    x_pct: popupPoint.x_pct,
+    y_pct: popupPoint.y_pct,
+    content: (
+      <div>
+        <div className="font-display" style={{ fontSize: '0.65rem', letterSpacing: '0.1em', color: 'var(--gold)', marginBottom: '0.4rem' }}>
+          MI EZ A PONT?
+        </div>
+        <div style={{ display: 'flex', gap: '0.4rem' }}>
+          <input
+            ref={inputRef}
+            className={activePopup.error ? 'input-error' : ''}
+            value={activePopup.inputVal}
+            onChange={e => setActivePopup(prev => ({ ...prev, inputVal: e.target.value, error: false }))}
+            onKeyDown={handleKeyDown}
+            placeholder="Írd be a nevet…"
+            autoComplete="off"
+          />
+          <button className="btn-primary" style={{ padding: '0.3rem 0.7rem', fontSize: '0.8rem' }} onClick={handleSubmit}>→</button>
+        </div>
+        {activePopup.error && (
+          <div style={{ color: 'var(--crimson)', fontSize: '0.78rem', marginTop: '0.3rem', fontFamily: 'Crimson Pro,serif' }}>
+            Nem helyes. Próbáld újra!
+          </div>
+        )}
+        <div style={{ fontSize: '0.68rem', color: '#8b7048', marginTop: '0.3rem', fontFamily: 'Crimson Pro,serif' }}>
+          Kategória: {CATEGORY_LABELS[popupPoint.category] || popupPoint.category}
+        </div>
+      </div>
+    )
+  } : null;
+
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'linear-gradient(160deg, #1a1208 0%, #0d1a24 100%)' }}>
+      {/* Top bar */}
+      <div style={{ padding: '0.7rem 1rem', background: 'rgba(26,18,8,0.8)', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+        <button className="btn-secondary" onClick={onBack}>← Menü</button>
+        <span className="font-display" style={{ color: 'var(--gold)', fontSize: '0.85rem', letterSpacing: '0.1em' }}>
+          🏷️ HELYSZÍN → NÉV
+        </span>
+        <div style={{ flex: 1, minWidth: 120 }}>
+          <div className="progress-bar-bg">
+            <div className="progress-bar-fill" style={{ width: `${progress * 100}%` }} />
+          </div>
+        </div>
+        <span className="font-display" style={{ color: 'var(--parchment)', fontSize: '0.9rem' }}>
+          {correctCount}/{quizPoints.length}
+        </span>
+        {incorrectCount > 0 && (
+          <span style={{ color: '#8b5050', fontSize: '0.8rem', fontFamily: 'Crimson Pro,serif' }}>
+            {incorrectCount} hiba
+          </span>
+        )}
+      </div>
+
+      {done && (
+        <div style={{ padding: '1rem' }}>
+          <div className="completion-banner">
+            <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🎉</div>
+            <h2 className="font-display" style={{ color: 'var(--gold)', fontSize: '1.4rem', letterSpacing: '0.1em', marginBottom: '0.3rem' }}>
+              Kész!
+            </h2>
+            <p className="font-body" style={{ color: 'var(--parchment)', marginBottom: '1rem', fontSize: '1rem' }}>
+              Minden pontot megneveztél! Hibák: {incorrectCount}
+            </p>
+            <button className="btn-primary" onClick={onBack}>← Vissza a menübe</button>
+          </div>
+        </div>
+      )}
+
+      <div style={{ flex: 1, padding: '0.5rem' }}>
+        <MapCanvas
+          allPoints={[]}
+          quizPoints={quizPoints}
+          pointStates={allPointStates}
+          onPointClick={handlePointClick}
+          showAllLabels={false}
+          popup={popup}
+        />
+        <p className="font-body" style={{ color: 'var(--parchment-deep)', fontSize: '0.82rem', textAlign: 'center', marginTop: '0.4rem', opacity: 0.7 }}>
+          Kattints egy pontra és írd be a nevét!
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ─── APP ──────────────────────────────────────────────────────────────────────
+function App() {
+  const [screen, setScreen] = useState('menu');   // menu | category | quiz
+  const [mode, setMode] = useState(null);
+  const [quizConfig, setQuizConfig] = useState(null);
+
+  const handleSelectMode = (m) => {
+    setMode(m);
+    setScreen('category');
+  };
+
+  const handleStart = (cfg) => {
+    setQuizConfig(cfg);
+    setScreen('quiz');
+  };
+
+  const handleBack = () => {
+    setScreen('menu');
+    setMode(null);
+    setQuizConfig(null);
+  };
+
+  if (screen === 'menu') return <MainMenu onSelectMode={handleSelectMode} />;
+  if (screen === 'category') return <CategorySelector mode={mode} onStart={handleStart} onBack={handleBack} />;
+  if (screen === 'quiz') {
+    if (mode === 'name-to-loc') return <QuizNameToLocation config={quizConfig} onBack={handleBack} />;
+    if (mode === 'loc-to-name') return <QuizLocationToName config={quizConfig} onBack={handleBack} />;
+  }
+  return null;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
